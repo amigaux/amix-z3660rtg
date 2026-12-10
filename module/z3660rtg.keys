@@ -3,8 +3,9 @@
 # the ABI kit, cpu too (the line's); module/Makefile turns this file into the kit's Master.
 # One object for the Z3660's onboard RTG and MNT ZZ9000 cards (Zorro II and III), two
 # units (README.md, zz9000.7).  kvfb: MiB of a board above 1 GB mapped for the kernel,
-# 0 = the line's default (8 on k46, 2 on k30; a ZZ9000's 1920x800 console needs 3 on k30).
-# A request the kernel cannot meet halves: on k46 the arena is 8 MiB, shared, so 4 is typical.
+# 0 = the line's default: on k46 the most whole MiB (at most 8) that leave the kernel a free
+# run of 1 MiB of its 8 MiB arena, 3 on a 128 MB box; on k30 2 (a ZZ9000's 1920x800 console
+# needs 3).  1 and up: as asked, halving only when the kernel cannot map it.
 # fixed: the Z3660 RTG's fixed base 0x10000000; 0 (auto) reads it when the AutoConfig list
 # holds a Z3660 (0x144b product 1, 2 or 3) whose RTG no entry gave, 1 the same and says so
 # when no Z3660 is listed, -1 never reads it.

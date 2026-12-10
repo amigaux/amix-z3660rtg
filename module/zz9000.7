@@ -109,10 +109,13 @@ of its 1920x800 and says so;
 .B kvfb=3
 gives it the full mode.
 On the 68040/68060 line the mapping comes from the kernel's virtual arena,
-which the kernel heap shares; the default request (8 MiB) is more than the
-arena has free, so it halves, and the attach line prints what was mapped
-(typically 4 MiB).
-The console then fits but scrolls by copying the screen instead of panning.
+which the kernel heap shares; a heap left without room there refuses stream
+buffers, and X clients then fail or stall.
+The default maps the largest whole MiB, at most 8, that still leaves the
+kernel a free run of 1 MiB, and never less than 1 MiB; the attach line prints
+what was mapped (3 MiB on a 128 MB machine).
+A ZZ9000's 1920x800 console fits in 3 MiB and scrolls by copying the screen
+instead of panning.
 .SH PARAMETERS
 Set in
 .I /etc/conf/modreg.local.d/z3660rtg
@@ -143,10 +146,16 @@ probed.
 \-1: the fixed base is never read.
 .TP
 .B kvfb
-MiB of the framebuffer of a board above 1 GB mapped for the kernel, 1 to 46;
-0 (the default) is the line's default, 8 on the 68040/68060 line and 2 on the
-68030 line.
-A request the kernel cannot meet is halved until it can, down to 1.
+MiB of the framebuffer of a board above 1 GB mapped for the kernel, 1 to 46,
+or 0 (the default).
+On the 68040/68060 line 0 maps the largest whole MiB, at most 8, after which
+the kernel keeps a free run of 1 MiB of its arena, and at least 1 MiB; on the
+68030 line 0 is 2.
+A request from 1 up is mapped as asked, without that reserve, and is halved
+only when the kernel cannot map it, down to 1.
+With
+.B kvfb=1
+a ZZ9000's console takes 800x600 and says so.
 .TP
 .B maxarea
 Pixels per blitter band (0 is the default, 8192): the CPU waits in one

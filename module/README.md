@@ -35,20 +35,28 @@ ZZ9000, `monswctl status` reads native when X exits and RTG again at the next co
 |---|---|---|
 | `blit` | 1 | use the card's blitter where the board's row has it (the Z3660; not the ZZ9000) |
 | `fixed` | 0 | the Z3660 RTG's fixed base `0x10000000`. 0 (auto): read when the AutoConfig list holds a Z3660 identity (manufacturer 0x144B, product 1, 2 or 3) and no entry gave its RTG, as with the emulated 68030 (products 2 and 3 only) or amiberry's RTG stand-in; the read is guarded by `bprobe`, and a board that does not answer as the RTG is reported on one line and not attached. With no Z3660 listed nothing is read and nothing printed. 1: the same, and a machine with no Z3660 listed is told the base was not probed. -1: never read it. A Z3660 owner needs no setting on either CPU |
-| `kvfb` | 0 | MiB of a framebuffer above 1 GB mapped for the kernel; 0 = the line's default, 8 on k46, 2 on k30; a request the kernel cannot meet halves until it can |
+| `kvfb` | 0 | MiB of a framebuffer above 1 GB mapped for the kernel. 0 = the line's default: on k46 the largest whole MiB, at most 8, that leaves the kernel 1 MiB of its arena free (below); on k30 2. A request from 1 up is mapped as asked and halves only when the kernel cannot map it |
 | `maxarea` | 8192 | pixels per blitter band (0 = the default) |
 
 On the 68030 line a ZZ9000 Zorro III card's console needs `kvfb=3` for its 1920x800 mode;
 with the default it takes 1280x720 and says so on the console.
 
-On the 68040/68060 line the mapping comes from the kernel's virtual arena (8 MiB on current
-kernels, 4 MiB on older ones), which the kernel heap shares, so the 8 MiB default is never
-met in full: the request halves and the attach line says what was mapped, `0x400000` (4 MiB)
-on the emulator rows. With 4 MiB the 1920x800 console fits (3 MiB) but has no room for its
-pan ring, so each scroll copies the screen (the CPU on a ZZ9000, slow across Zorro III);
-`read`, `write`, `FILL` and the CPU fills and copies reach the first 4 MiB (`ENXIO` beyond,
-which matters only for 16-bit modes above 1920x1080). User `mmap`, and so X, reach the
-whole framebuffer either way. `kvfb=3` leaves the kernel heap more room and keeps the console.
+On the 68040/68060 line the mapping comes from the kernel's virtual arena (`sptmap`, 8 MiB on
+current kernels), which the kernel heap, the u-areas and other drivers share. A heap that finds
+no room there refuses stream buffers or waits for them for good, with memory free: X requests
+over 8 KiB come out corrupted, clients stall, a CDE session never comes up. So the default maps
+the largest whole MiB, at most 8, after which a free run of 1 MiB (256 pages) is still left, and
+never less than 1 MiB (it says so on the console when even that leaves less). On an emulated
+128 MB A4000 with a Zorro III ZZ9000 that is 3 MiB: 1074 pages free before, 297 after the mapping,
+284 with X up, where the 4 MiB of 1.1.2-3 left 34. X, a CDE session and 16 busy clients took up
+to 85 pages of the reserve.
+3 MiB holds the 1920x800 console, which scrolls by copying the screen (the CPU on a ZZ9000, slow
+across Zorro III), as it did with 4 MiB; its pan ring would need 6 MiB. `read`, `write`, `FILL`
+and the CPU fills and copies reach the mapped part only (`ENXIO` beyond). User `mmap`, and so X,
+reach the whole framebuffer either way. `kvfb=1` keeps the most room; the console then takes
+800x600 and says so. A Z3660 RTG above 1 GB (`autoconfig_rtg YES`, not an Amix preset) needs
+4 MiB for its 1920x1080 console, which a 128 MB box does not leave with the reserve: `kvfb=4`
+gives it back at the reserve's cost.
 
 ## Loading on the released kernels
 
