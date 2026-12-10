@@ -846,11 +846,18 @@ long size;
 extern char *dev_kvmap();
 extern void dev_kvunmap();
 /*
- * MiB: room for a console's pan ring.  The arena dev_kvmap draws from is 8 MiB on current
- * kernels (4 MiB on older ones) and the kernel heap shares it, so the request halves, to 4
- * MiB where that much is free: the console then scrolls by copying.
+ * The arena dev_kvmap draws from (sptmap, 8 MiB on current kernels, 4 MiB on older ones) is
+ * shared with the kernel heap, the u-areas and other drivers; a heap that finds no room
+ * there refuses stream buffers or sleeps for good, with memory free.  So the default (kvfb
+ * 0) maps the largest whole MiB, at most ZZ9K_KVFB_AUTO (room for a pan ring), after which a
+ * free run of ZZ9K_KV_RESERVE bytes is still left (zz9k_map_auto); at least 1 MiB.  The
+ * reserve is 256 pages: X, a CDE session and 16 busy clients took up to 85 of them on an
+ * emulated 128 MB A4000, and the 4 MiB the old default reached left only 34, which was not
+ * enough.  A kvfb from 1 up is mapped as asked, halving only when the kernel cannot map it.
  */
-#define ZZ9K_KVFB_DEFAULT  8
+#define ZZ9K_KVFB_DEFAULT  0
+#define ZZ9K_KVFB_AUTO     8
+#define ZZ9K_KV_RESERVE    0x100000UL
 #else
 extern char *sptalloc();
 extern void sptfree();
@@ -906,6 +913,45 @@ struct zz9k_board *bp;
     bp->kfblen = bp->kregslen = 0;
 }
 
+#ifdef ZZ9K_KVFB_AUTO
+/*
+ * kvfb 0 on the 68040/68060 line: from ZZ9K_KVFB_AUTO MiB down, the first part of the
+ * framebuffer at phys whose mapping leaves a free run of ZZ9K_KV_RESERVE in the arena, which
+ * a second mapping of that size, released at once, shows.  The last, 1 MiB, is kept even
+ * without the reserve, and the console says so.  The kernel address, its length in *lenp.
+ */
+static char *
+zz9k_map_auto(phys, fbsize, lenp)
+unsigned long phys, fbsize;
+unsigned long *lenp;
+{
+    char *kva, *spare;
+    unsigned long want;
+    int mib;
+
+    for (mib = ZZ9K_KVFB_AUTO; mib >= ZZ9K_KVFB_MIN; --mib) {
+        want = (unsigned long)mib * ZZ9K_MIB;
+        if (want > fbsize)
+            want = fbsize;
+        kva = zz9k_map(phys, want, ZZ9K_CM_NC);
+        if (!kva)
+            continue;
+        spare = zz9k_map(phys, ZZ9K_KV_RESERVE, ZZ9K_CM_NC);
+        if (spare)
+            zz9k_unmap(spare, ZZ9K_KV_RESERVE);
+        else if (mib > ZZ9K_KVFB_MIN) {
+            zz9k_unmap(kva, want);
+            continue;
+        } else
+            printf("zz9000: the kernel has less than 0x%x bytes of map room beside this board\n",
+                (unsigned int)ZZ9K_KV_RESERVE);
+        *lenp = want;
+        return kva;
+    }
+    return (char *)0;
+}
+#endif
+
 static int
 zz9k_attach_mapped(bp, bt, base, size)
 struct zz9k_board *bp;
@@ -932,6 +978,10 @@ long size;
     mib = zz9k_kvfb;
     if (mib < ZZ9K_KVFB_MIN || mib > ZZ9K_KVFB_LIMIT)
         mib = ZZ9K_KVFB_DEFAULT;
+#ifdef ZZ9K_KVFB_AUTO
+    if (mib == 0)
+        bp->kfb = zz9k_map_auto((unsigned long)base + bt->fb_phys, fbsize, &bp->kfblen);
+#endif
     for (; mib >= ZZ9K_KVFB_MIN; mib >>= 1) {
         want = (unsigned long)mib * ZZ9K_MIB;
         if (want > fbsize)

@@ -257,6 +257,7 @@ kprintf(const char *fmt, ...)
 #define PG_V        0x00000001
 #endif
 static unsigned long kmap_limit = 0xffffffffUL;
+static unsigned long kmap_room = 0xffffffffUL;  /* the arena: bytes all mappings may hold */
 static int kmap_calls, kunmap_calls, kmap_regsfail, kmap_lastcm, kmap_lastflags;
 static unsigned long kmapped;           /* bytes mapped now */
 
@@ -264,7 +265,7 @@ static char *
 kmap_phys(phys, len)
 unsigned long phys, len;
 {
-    if (phys < KPHYS || len > kmap_limit)
+    if (phys < KPHYS || len > kmap_limit || len > kmap_room - kmapped)
         return (char *)0;
     if (len <= 0x2000 && kmap_regsfail)
         return (char *)0;

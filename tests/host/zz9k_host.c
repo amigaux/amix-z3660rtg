@@ -1091,6 +1091,9 @@ t_zz9000z3()
     struct zz9k_board *bp = &zz9k_boards[0];
     struct zz9k_info info;
     struct zz9k_mode m;
+#if defined(ZZ9K_HOST_MAPPED) && defined(ZZ9K_DEV_KVMAP)
+    int calls;
+#endif
 
     CHECK(bp->bt && bp->bt->autocon_pc == ZZ9K_PRODUCT_PC_Z3 && !(bp->bt->flags & ZZ9K_BT_REJECT),
         "attached by the Zorro III row");
@@ -1149,6 +1152,47 @@ t_zz9000z3()
         "1920x800, no pan ring");
     EQ(iocv(ZZ9KIOC_CONSOLE, ZZ9K_CONSOLE_DISABLE, RW, &kroot), 0, "console off");
     zz9k_kvfb = ZZ9K_KVFB_DEFAULT;
+#endif
+#if defined(ZZ9K_HOST_MAPPED) && defined(ZZ9K_DEV_KVMAP)
+    /* the default keeps the kernel a free run of 1 MiB: an arena of 1078 free 4 KiB pages */
+    zz9000_unload();
+    EQ(kmapped, 0, "unload releases the mappings");
+    bp->base = 0;
+    kmap_room = 1078 * 4096UL;
+    calls = kunmap_calls;
+    EQ(zz9k_probe(0), 1, "probed with 1078 pages of room");
+    EQ(bp->fb_kmap, 3 * 0x100000L, "3 MiB: 4 would leave less than 1 MiB");
+    EQ(kmapped, 0x2000 + 3 * 0x100000L, "only the register pages and that part stay mapped");
+    CHECK(kmap_room - kmapped >= ZZ9K_KV_RESERVE, "the reserve is left");
+    CHECK(kunmap_calls > calls, "the tries were released");
+    EQ(iocv(ZZ9KIOC_CONSOLE, ZZ9K_CONSOLE_ENABLE, RW, &kroot), 0, "console on");
+    CHECK(zz9k_con_w == 1920 && zz9k_con_h == 800 && zz9k_con_ringh == 800,
+        "the row's 1920x800, no pan ring");
+    EQ(iocv(ZZ9KIOC_CONSOLE, ZZ9K_CONSOLE_DISABLE, RW, &kroot), 0, "console off");
+    /* a kvfb from 1 up is mapped as asked, without the reserve */
+    zz9000_unload();
+    bp->base = 0;
+    zz9k_kvfb = 4;
+    EQ(zz9k_probe(0), 1, "kvfb 4 with the same room");
+    EQ(bp->fb_kmap, 4 * 0x100000L, "4 MiB, as asked");
+    /* room for 1 MiB and no reserve: the 1 MiB floor is kept, and said */
+    zz9000_unload();
+    bp->base = 0;
+    zz9k_kvfb = ZZ9K_KVFB_DEFAULT;
+    kmap_room = 0x2000 + 0x100000UL + 0x80000UL;
+    klogn = 0;
+    klog[0] = 0;
+    EQ(zz9k_probe(0), 1, "probed with room for 1.5 MiB");
+    EQ(bp->fb_kmap, 0x100000L, "1 MiB, the floor");
+    CHECK(strstr(klog, "less than 0x100000 bytes of map room") != 0, "and says the reserve is short");
+    EQ(iocv(ZZ9KIOC_CONSOLE, ZZ9K_CONSOLE_ENABLE, RW, &kroot), 0, "console on");
+    CHECK(zz9k_con_w == 800 && zz9k_con_h == 600, "800x600, the largest mode in 1 MiB");
+    EQ(iocv(ZZ9KIOC_CONSOLE, ZZ9K_CONSOLE_DISABLE, RW, &kroot), 0, "console off");
+    zz9000_unload();
+    bp->base = 0;
+    kmap_room = 0xffffffffUL;
+    EQ(zz9k_probe(0), 1, "probed with all the room");
+    EQ(bp->fb_kmap, 8 * 0x100000L, "8 MiB, the most the default takes");
 #endif
 }
 #endif
