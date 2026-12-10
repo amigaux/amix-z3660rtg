@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-10 — k46: the framebuffer mapping leaves the kernel room; module 1.1.2-4 (8836152..86572d7)
+
+On the 68040/060 line, a board above 1 GB (a Zorro III ZZ9000) had 4 MiB of its framebuffer mapped from the kernel's 8 MiB `sptmap` arena at its first open. That left the kernel heap 34 pages with X up. Stream buffers were then refused: X requests over 8 KiB came out corrupted, clients stalled, and a CDE session stuck the box. Now `kvfb=0`, the default, maps the largest whole MiB (at most 8) that still leaves a free run of 1 MiB (256 pages), and never less than 1 MiB; it says so on the console when even that leaves less. On an emulated 128 MB A4000 with a ZZ9000 this gives 3 MiB: 297 pages left, 284 with X, 230 with CDE. 16 clients × 256 KB, local and TCP, ran with no X error, stall or refused buffer, and CDE came up. The 1920x800 console is unchanged (it scrolls by copying, as at 4 MiB). `kvfb=1..46` is mapped as asked, as before. `kvfb=1` gives an 800x600 console. The k30 object is unchanged.
+
 ## 2026-11-16 — the Z3660 RTG found automatically on the emulated 68030; module 1.1.2-3 (2028576..3430aad)
 
 The module now finds the Z3660's RTG by itself when the Z3660 runs its emulated 68030, with no setting. The `fixed` parameter is now an int from -1 to 1. It keeps its name and registry key, so existing `param fixed=1` lines still work; a line spelled `fixed=yes`, `on` or `true` must be rewritten as `fixed=1`.
