@@ -309,9 +309,9 @@ struct zz9k_copyrect {
 /*
  * ZZ9KIOC_BLITS: n records, each a solid fill or a screen-to-screen copy in
  * pixels of the current mode, run in order by the card's own blitter.  Only
- * a board whose row carries ZZ9K_BT_BLITTER answers it (ENXIO otherwise, and
- * in a mode the blitter is not used for), so a caller falls back to its own
- * CPU path.  Copies may overlap in either direction.
+ * a board whose row carries ZZ9K_BT_BLITTER (or ZZ9K_BT_BLITASK, with the
+ * module's blit=2) answers it (ENXIO otherwise, and in a mode the blitter is
+ * not used for), so a caller falls back to its own CPU path.  Copies may overlap in either direction.
  *
  * The ioctl returns r >= 0: records [0, r) have run and [r, n) have not; the
  * caller sends [r, n) again.  r < n when the call's pixel budget
@@ -488,6 +488,7 @@ struct zz9k_conputs {
 #define ZZ9K_BT_BLITTER        0x0008  /* FILLRECT/COPYRECT/BLITS use the card's blitter */
 #define ZZ9K_BT_CONFIT         0x0010  /* the console takes a smaller mode that the kernel's part holds */
 #define ZZ9K_BT_UNIQUE         0x0020  /* one per machine: once attached, its other rows are skipped */
+#define ZZ9K_BT_BLITASK        0x0040  /* the card's blitter only when the module's blit=2 asks */
 
 struct zz9k_modetab {
     unsigned short width;

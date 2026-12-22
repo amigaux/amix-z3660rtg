@@ -456,7 +456,10 @@ static struct zz9k_sensreg zz9k_sens_z3660[ZZ9K_SENS_N] = {
  * operation is done (rtg.c REG_ZZ_FILLRECT/COPYRECT), so no completion wait is
  * needed.  -DZZ9K_NO_BLITTER builds the Z3660 rows without it (the CPU loops,
  * as before); -DZZ9K_BENCH_BLIT gives it to the ZZ9000 rows, a bench aid for
- * amiberry's emulated blitter, not a statement about the real ZZ9000.
+ * amiberry's emulated blitter, not a statement about the real ZZ9000.  Without
+ * it the ZZ9000 rows carry ZZ9K_BT_BLITASK: the module's blit=2 turns their
+ * blitter on at load, for a machine whose ZZ9000 is known to blit coherently
+ * (an emulated one) and for testing a real card, with no rebuild.
  *
  * The ZZ9000's firmware is synchronous in the same way: a register write below
  * the card's 0x2000 is held (no DTACK) until the ARM acknowledges it
@@ -479,11 +482,12 @@ static struct zz9k_sensreg zz9k_sens_z3660[ZZ9K_SENS_N] = {
 #ifdef ZZ9K_BENCH_BLIT
 #define ZZ9K_BT_BLIT_ZZ9000    ZZ9K_BT_BLITTER
 #else
-#define ZZ9K_BT_BLIT_ZZ9000    0
+#define ZZ9K_BT_BLIT_ZZ9000    ZZ9K_BT_BLITASK
 #endif
 
 /*
- * Kernel-patchable: zz9k_blit_on 0 turns the blitter off without a relink;
+ * Kernel-patchable: zz9k_blit_on 0 turns the blitter off without a relink, 2
+ * (ZZ9K_BLIT_ASKED) also gives it to the rows that carry ZZ9K_BT_BLITASK;
  * zz9k_blit_maxarea splits an operation into bands of at most that many pixels,
  * since the CPU sits in the stalled register write for the whole operation and
  * takes no interrupt meanwhile.  The default, 8192 px, is about 0.16 ms at the
@@ -492,6 +496,7 @@ static struct zz9k_sensreg zz9k_sens_z3660[ZZ9K_SENS_N] = {
  * the default; a value of a screen's area or more never splits.
  */
 #define ZZ9K_BLIT_MAXAREA_DEFAULT  8192L
+#define ZZ9K_BLIT_ASKED  2
 int zz9k_blit_on = 1;
 long zz9k_blit_maxarea = ZZ9K_BLIT_MAXAREA_DEFAULT;
 
@@ -1562,7 +1567,8 @@ int sx, sy, dx, dy, w, h;
 }
 
 /*
- * The blitter serves this board now: its row has it, it is not patched off,
+ * The blitter serves this board now: its row has it (or may have it, and blit=2
+ * asks), it is not patched off,
  * the mode is the 16-bit one the fill colour and the CPU fallbacks assume,
  * and a row is a whole number of the 32-bit words ROW_PITCH counts in.
  */
@@ -1570,7 +1576,9 @@ static int
 zz9k_can_blit(bp)
 struct zz9k_board *bp;
 {
-    return (bp->bt->flags & ZZ9K_BT_BLITTER) && zz9k_blit_on &&
+    return ((bp->bt->flags & ZZ9K_BT_BLITTER) ||
+        ((bp->bt->flags & ZZ9K_BT_BLITASK) && zz9k_blit_on == ZZ9K_BLIT_ASKED)) &&
+        zz9k_blit_on &&
         bp->color_mode == ZZ9K_COLOR_16BIT565 &&
         ((bp->width * zz9k_bpp(bp->color_mode)) & 3) == 0;
 }
@@ -3421,7 +3429,7 @@ MOD_DRV_WRAPPER(zz9000, zz9000_load, zz9000_unload, zz9000_halt,
 
 /*
  * The module's parameters replace the static kernel's patchable knobs (z3660rtg.keys):
- * blit (zz9k_blit_on), fixed (zz9k_fixed_on: -1 off, 0 auto, 1 on), maxarea (zz9k_blit_maxarea, pixels;
+ * blit (zz9k_blit_on: 0 off, 1 the rows that have it, 2 the ZZ9000 rows too), fixed (zz9k_fixed_on: -1 off, 0 auto, 1 on), maxarea (zz9k_blit_maxarea, pixels;
  * 0 = the default, 8192) and kvfb (zz9k_kvfb: MiB of the framebuffer mapped for the
  * kernel when the board lies above the identity map).
  * Above the largest mode's area (2560x1440) a cap never splits, so that is maxarea's limit.
@@ -3489,8 +3497,10 @@ char *params;
         if (nlen == 0)
             continue;
         if (zz9k_word(name, nlen, "blit")) {
-            if (zz9k_word(val, vlen, "1"))      /* bool: 0 or 1 (C3-1 section 3) */
+            if (zz9k_word(val, vlen, "1"))      /* int 0..2: off, the row's, all */
                 zz9k_blit_on = 1;
+            else if (zz9k_word(val, vlen, "2"))
+                zz9k_blit_on = ZZ9K_BLIT_ASKED;
             else if (zz9k_word(val, vlen, "0"))
                 zz9k_blit_on = 0;
             else

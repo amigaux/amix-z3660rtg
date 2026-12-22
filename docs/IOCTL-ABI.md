@@ -53,7 +53,7 @@ An error return means no record ran:
 
 | errno | Meaning | What the caller does |
 |---|---|---|
-| `ENXIO` | no blitter for this board or mode (or `blit=0`) | draw `[r, n)` on the CPU, stop using BLITS |
+| `ENXIO` | no blitter for this board or mode (or `blit=0`; a ZZ9000 without `blit=2`) | draw `[r, n)` on the CPU, stop using BLITS |
 | `EINVAL` | record 0 of this call is bad, or `n > ZZ9K_BLITS_MAX` | draw or drop that one record, carry on from the next |
 | `EFAULT` | the header or record 0 cannot be read | a caller bug |
 | `EBADF` | the descriptor is read-only | open it read-write |

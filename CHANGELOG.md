@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — blit=2 turns on the ZZ9000's blitter; module 1.1.2-5
+
+The module's `blit` parameter is now an int from 0 to 2. 0 and 1 work as before. 2 also gives the card's blitter to the ZZ9000 rows (Zorro II and III), which leave it off by default because no real card has yet shown its fills and copies coherent with the CPU's framebuffer accesses. Before, only a `-DZZ9K_BENCH_BLIT` build could turn it on. An emulated ZZ9000 whose blitter is known good, and a real card under test, can now use `param blit=2` in /etc/conf/modreg.local.d/z3660rtg with the published object. A line `blit=1` or `blit=0` still works. Host tests: blit=2 on the ZZ9000 rows, on the Z3660, and an out-of-range value.
+
 ## 2026-12-10 — k46: the framebuffer mapping leaves the kernel room; module 1.1.2-4 (8836152..86572d7)
 
 On the 68040/060 line, a board above 1 GB (a Zorro III ZZ9000) had 4 MiB of its framebuffer mapped from the kernel's 8 MiB `sptmap` arena at its first open. That left the kernel heap 34 pages with X up. Stream buffers were then refused: X requests over 8 KiB came out corrupted, clients stalled, and a CDE session stuck the box. Now `kvfb=0`, the default, maps the largest whole MiB (at most 8) that still leaves a free run of 1 MiB (256 pages), and never less than 1 MiB; it says so on the console when even that leaves less. On an emulated 128 MB A4000 with a ZZ9000 this gives 3 MiB: 297 pages left, 284 with X, 230 with CDE. 16 clients × 256 KB, local and TCP, ran with no X error, stall or refused buffer, and CDE came up. The 1920x800 console is unchanged (it scrolls by copying, as at 4 MiB). `kvfb=1..46` is mapped as asked, as before. `kvfb=1` gives an 800x600 console. The k30 object is unchanged.
