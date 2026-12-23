@@ -127,7 +127,10 @@ lines (see
 .B blit
 1 (the default): fills and copies use the card's blitter where the driver
 uses it (the Z3660); 0: the CPU.
-The ZZ9000's blitter is not used.
+2: the ZZ9000's blitter as well, which is not used by default: no real card
+has yet shown its fills and copies coherent with the CPU's own framebuffer
+accesses.
+Meant for an emulated ZZ9000, and for testing a real one.
 .TP
 .B fixed
 How the Z3660's RTG is looked for at its fixed base,

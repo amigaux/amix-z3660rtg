@@ -33,7 +33,7 @@ ZZ9000, `monswctl status` reads native when X exits and RTG again at the next co
 
 | Name | Default | Meaning |
 |---|---|---|
-| `blit` | 1 | use the card's blitter where the board's row has it (the Z3660; not the ZZ9000) |
+| `blit` | 1 | 1: use the card's blitter where the board's row has it (the Z3660). 2: the ZZ9000's blitter too, which is off by default because no real card has yet shown its fills and copies coherent with the CPU's framebuffer accesses; for an emulated ZZ9000, or to test a real one. 0: the CPU draws |
 | `fixed` | 0 | the Z3660 RTG's fixed base `0x10000000`. 0 (auto): read when the AutoConfig list holds a Z3660 identity (manufacturer 0x144B, product 1, 2 or 3) and no entry gave its RTG, as with the emulated 68030 (products 2 and 3 only) or amiberry's RTG stand-in; the read is guarded by `bprobe`, and a board that does not answer as the RTG is reported on one line and not attached. With no Z3660 listed nothing is read and nothing printed. 1: the same, and a machine with no Z3660 listed is told the base was not probed. -1: never read it. A Z3660 owner needs no setting on either CPU |
 | `kvfb` | 0 | MiB of a framebuffer above 1 GB mapped for the kernel. 0 = the line's default: on k46 the largest whole MiB, at most 8, that leaves the kernel 1 MiB of its arena free (below); on k30 2. A request from 1 up is mapped as asked and halves only when the kernel cannot map it |
 | `maxarea` | 8192 | pixels per blitter band (0 = the default) |

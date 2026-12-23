@@ -582,6 +582,14 @@ t_blits()
     }
 #if !HOST_Z3660
     EQ(blits(r, 2), ENXIO, "no blitter on the ZZ9000 rows");
+    zz9k_blit_on = 2;
+    r[0].width = 100; r[0].height = 100;
+    r[1].width = 100; r[1].height = 100;
+    EQ(blits(r, 2), 0, "blit=2: the ZZ9000 rows' blitter");
+    EQ(krval, 2, "blit=2: both run");
+    zz9k_blit_on = 0;
+    EQ(blits(r, 2), ENXIO, "blit=0: off on the ZZ9000 rows");
+    zz9k_blit_on = 1;
     return;
 #endif
     EQ(blits(r, 0), 0, "an empty batch");
@@ -631,6 +639,8 @@ t_blits()
     EQ(*reg32(ZZ9K_Z3660_REG_ROW_PITCH), 1920 * 2 / 4,
         "a register changed while a copyin slept is written again");
 #endif
+    zz9k_blit_on = 2;
+    EQ(blits(r, 2), 0, "blit=2 keeps the Z3660's blitter");
     zz9k_blit_on = 0;
     EQ(blits(r, 2), ENXIO, "blitter patched off");
     zz9k_blit_on = 1;
@@ -1678,7 +1688,13 @@ t_params()
     EQ(zz9k_blit_on, 0, "blit=0");
     strcpy(buf, "blit=yes");
     zz9k_params(buf);
-    EQ(zz9k_blit_on, 0, "a bad bool keeps the value");
+    EQ(zz9k_blit_on, 0, "a bad value keeps blit");
+    strcpy(buf, "blit=2");
+    zz9k_params(buf);
+    EQ(zz9k_blit_on, 2, "blit=2");
+    strcpy(buf, "blit=3");
+    zz9k_params(buf);
+    EQ(zz9k_blit_on, 2, "blit=3 is out of range: kept");
     strcpy(buf, "  blit=1   maxarea=4096 ");
     zz9k_params(buf);
     EQ(zz9k_blit_on, 1, "blit=1 among spaces");
