@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased — blit=2 turns on the ZZ9000's blitter; module 1.1.2-5
+## Unreleased — blit=2 turns on the ZZ9000's blitter; module 1.1.2-6
 
 The module's `blit` parameter is now an int from 0 to 2. 0 and 1 work as before. 2 also gives the card's blitter to the ZZ9000 rows (Zorro II and III), which leave it off by default because no real card has yet shown its fills and copies coherent with the CPU's framebuffer accesses. Before, only a `-DZZ9K_BENCH_BLIT` build could turn it on. An emulated ZZ9000 whose blitter is known good, and a real card under test, can now use `param blit=2` in /etc/conf/modreg.local.d/z3660rtg with the published object. A line `blit=1` or `blit=0` still works. Host tests: blit=2 on the ZZ9000 rows, on the Z3660, and an out-of-range value.
 

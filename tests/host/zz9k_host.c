@@ -585,8 +585,17 @@ t_blits()
     zz9k_blit_on = 2;
     r[0].width = 100; r[0].height = 100;
     r[1].width = 100; r[1].height = 100;
+    r[0].color = r[1].color = 0x07e0;
+    ZZ9K_BLIT_FORGET(&zz9k_boards[0]);
+    *reg16(ZZ9K_REG_BLITTER_OP_FILLRECT) = 0;
+    *reg16(ZZ9K_REG_BLITTER_RGB_HI) = 0;
+    *reg16(ZZ9K_REG_BLITTER_ROW_PITCH) = 0;
     EQ(blits(r, 2), 0, "blit=2: the ZZ9000 rows' blitter");
     EQ(krval, 2, "blit=2: both run");
+    EQ(*reg16(ZZ9K_REG_BLITTER_OP_FILLRECT), 0xff, "blit=2: a solid fill reached the card");
+    EQ(*reg16(ZZ9K_REG_BLITTER_RGB_HI), 0x07e0, "blit=2: its colour in RGB_HI");
+    EQ(*reg16(ZZ9K_REG_BLITTER_ROW_PITCH), 1280 * 2 / 4, "blit=2: the pitch in longwords");
+    r[0].color = r[1].color = 0;
     zz9k_blit_on = 0;
     EQ(blits(r, 2), ENXIO, "blit=0: off on the ZZ9000 rows");
     zz9k_blit_on = 1;

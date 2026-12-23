@@ -46,7 +46,8 @@ left unchanged.
   kit's stock `sunfont.o` and makes `builtinfont` local (`EXTRA`, `LOCALIZE`), so it carries its
   own console font and needs no kernel symbol on either line. With the flag, the module would
   ignore the font it links and use the 5x7 glyphs.
-- **Module parameters** (`module/z3660rtg.keys`): `blit` (1: use the card's blitter),
+- **Module parameters** (`module/z3660rtg.keys`): `blit` (1, the default: the card's blitter
+  where the board's row has it, the Z3660; 2: a ZZ9000's too; 0: the CPU draws),
   `maxarea` (pixels per blitter band, default 8192), `fixed` (the Z3660 RTG's fixed base
   `0x10000000`. 0, the default, is automatic: when the AutoConfig list holds a Z3660
   identity, 0x144B product 1, 2 or 3, and no entry gave its RTG, the fixed base is read,

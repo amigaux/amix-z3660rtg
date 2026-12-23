@@ -311,7 +311,8 @@ struct zz9k_copyrect {
  * pixels of the current mode, run in order by the card's own blitter.  Only
  * a board whose row carries ZZ9K_BT_BLITTER (or ZZ9K_BT_BLITASK, with the
  * module's blit=2) answers it (ENXIO otherwise, and in a mode the blitter is
- * not used for), so a caller falls back to its own CPU path.  Copies may overlap in either direction.
+ * not used for), so a caller falls back to its own CPU path.  Copies may
+ * overlap in either direction.
  *
  * The ioctl returns r >= 0: records [0, r) have run and [r, n) have not; the
  * caller sends [r, n) again.  r < n when the call's pixel budget

@@ -1568,9 +1568,9 @@ int sx, sy, dx, dy, w, h;
 
 /*
  * The blitter serves this board now: its row has it (or may have it, and blit=2
- * asks), it is not patched off,
- * the mode is the 16-bit one the fill colour and the CPU fallbacks assume,
- * and a row is a whole number of the 32-bit words ROW_PITCH counts in.
+ * asks), it is not patched off, the mode is the 16-bit one the fill colour and
+ * the CPU fallbacks assume, and a row is a whole number of the 32-bit words
+ * ROW_PITCH counts in.
  */
 static int
 zz9k_can_blit(bp)
@@ -3429,7 +3429,8 @@ MOD_DRV_WRAPPER(zz9000, zz9000_load, zz9000_unload, zz9000_halt,
 
 /*
  * The module's parameters replace the static kernel's patchable knobs (z3660rtg.keys):
- * blit (zz9k_blit_on: 0 off, 1 the rows that have it, 2 the ZZ9000 rows too), fixed (zz9k_fixed_on: -1 off, 0 auto, 1 on), maxarea (zz9k_blit_maxarea, pixels;
+ * blit (zz9k_blit_on: 0 off, 1 the rows that have it, 2 the ZZ9000 rows too),
+ * fixed (zz9k_fixed_on: -1 off, 0 auto, 1 on), maxarea (zz9k_blit_maxarea, pixels;
  * 0 = the default, 8192) and kvfb (zz9k_kvfb: MiB of the framebuffer mapped for the
  * kernel when the board lies above the identity map).
  * Above the largest mode's area (2560x1440) a cap never splits, so that is maxarea's limit.
