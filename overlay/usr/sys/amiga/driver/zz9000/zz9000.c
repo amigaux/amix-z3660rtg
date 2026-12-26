@@ -501,6 +501,26 @@ int zz9k_blit_on = 1;
 long zz9k_blit_maxarea = ZZ9K_BLIT_MAXAREA_DEFAULT;
 
 /*
+ * Kernel-patchable: zz9k_bsync 2 (ZZ9K_BSYNC_TWICE, the default) writes each changed blitter
+ * parameter register twice on a row with ZZ9K_BT_REGTWICE (the Z3660's); any other value
+ * writes it once, as before.  On a real 68060 the Z3660 firmware raises a register event
+ * at the write's address phase and core 0 then reads the value from DDR, where the write
+ * arrives through the ACP a little later: now and then it latches the register's previous
+ * value (rtg.c rtg_thread, z3660.v RAM_write21), and a band is drawn from it.  The 060's
+ * cycle ends only after that write's AXI response, so the second write's event finds the
+ * first write's value, the same one, already in DDR.  The cache (zz9k_bwr) cannot then
+ * hold a value the card missed.  FILLRECT, COPYRECT and PAN act at the write and go once
+ * (zz9k_wr): an overlapping copy run twice is not the same copy.  In the 68030 mode the
+ * emulator hands the value over directly, so the second write only latches it again.
+ * -DZZ9K_BSYNC=0 builds an object with the old default.
+ */
+#define ZZ9K_BSYNC_TWICE  2
+#ifndef ZZ9K_BSYNC
+#define ZZ9K_BSYNC  ZZ9K_BSYNC_TWICE
+#endif
+int zz9k_bsync = ZZ9K_BSYNC;
+
+/*
  * Kernel-patchable (the module's `fixed` parameter): how the probe treats the fixed-base
  * rows, whose board has no AutoConfig entry of its own (the Z3660's RTG with AutoConfig RTG
  * off: its emulated 68030 lists only its RAM and its Zorro II board).
@@ -553,8 +573,8 @@ static struct zz9k_boardtab zz9k_boardtab[] = {
       4, zz9k_regoff_z3660, zz9k_modes_z3660,
       ZZ9K_Z3660_CON_W, ZZ9K_Z3660_CON_H,
       ZZ9K_Z3660_FW_MIN, ZZ9K_Z3660_FW_MAJOR, 3, ZZ9K_PRODUCT_Z3660,
-      ZZ9K_BT_NOCAPTURE | ZZ9K_BT_BLIT_Z3660 | ZZ9K_BT_UNIQUE, zz9k_regwin_z3660,
-      zz9k_sens_z3660 },
+      ZZ9K_BT_NOCAPTURE | ZZ9K_BT_BLIT_Z3660 | ZZ9K_BT_UNIQUE | ZZ9K_BT_REGTWICE,
+      zz9k_regwin_z3660, zz9k_sens_z3660 },
     /*
      * The same board reached by its fixed base, for a machine whose
      * AutoConfig table does not list it (the Z3660's emulated 68030 lists
@@ -570,8 +590,8 @@ static struct zz9k_boardtab zz9k_boardtab[] = {
       4, zz9k_regoff_z3660, zz9k_modes_z3660,
       ZZ9K_Z3660_CON_W, ZZ9K_Z3660_CON_H,
       ZZ9K_Z3660_FW_MIN, ZZ9K_Z3660_FW_MAJOR, 3, ZZ9K_PRODUCT_Z3660,
-      ZZ9K_BT_AGAGATE | ZZ9K_BT_NOCAPTURE | ZZ9K_BT_BLIT_Z3660 | ZZ9K_BT_UNIQUE,
-      zz9k_regwin_z3660, zz9k_sens_z3660 },
+      ZZ9K_BT_AGAGATE | ZZ9K_BT_NOCAPTURE | ZZ9K_BT_BLIT_Z3660 | ZZ9K_BT_UNIQUE |
+      ZZ9K_BT_REGTWICE, zz9k_regwin_z3660, zz9k_sens_z3660 },
 #endif /* ZZ9K_TARGET_Z3660 */
     /*
      * Device space is the framebuffer alone (fb_offset 0, physically at +0x10000): the
@@ -811,6 +831,9 @@ unsigned long kfblen;
     printf("zz9000: %s at 0x%x size 0x%x hw 0x%x fw 0x%x\n", bt->name,
         (unsigned int)bp->phys, (unsigned int)bp->board_size,
         bp->hw_version, bp->fw_version);
+    if (bt->flags & ZZ9K_BT_REGTWICE)
+        printf("zz9000: blitter parameters written %s (bsync %d)\n",
+            zz9k_bsync == ZZ9K_BSYNC_TWICE ? "twice" : "once", zz9k_bsync);
     if (bp->mapped)
         printf("zz9000: mapped: the register page and 0x%x bytes of the framebuffer\n",
             (unsigned int)bp->fb_kmap);
@@ -1332,7 +1355,10 @@ unsigned long value;
     ZZ9K_REG(bp->base, off + 2) = (unsigned short)(value & 0xffff);
 }
 
-/* A blitter register write through the cache: skipped when the card holds it. */
+/*
+ * A blitter register write through the cache: skipped when the card holds it, written
+ * twice where the row asks (zz9k_bsync).
+ */
 static void
 zz9k_bwr(bp, r, value)
 struct zz9k_board *bp;
@@ -1344,6 +1370,8 @@ unsigned long value;
     bp->blitreg[r] = value;
     bp->blitvalid |= (unsigned long)1 << r;
     zz9k_wr(bp, r, value);
+    if (zz9k_bsync == ZZ9K_BSYNC_TWICE && (bp->bt->flags & ZZ9K_BT_REGTWICE))
+        zz9k_wr(bp, r, value);
 }
 
 static void
@@ -1357,6 +1385,8 @@ unsigned long value;
     bp->blitreg[r] = value;
     bp->blitvalid |= (unsigned long)1 << r;
     zz9k_wr32(bp, r, value);
+    if (zz9k_bsync == ZZ9K_BSYNC_TWICE && (bp->bt->flags & ZZ9K_BT_REGTWICE))
+        zz9k_wr32(bp, r, value);
 }
 
 /*

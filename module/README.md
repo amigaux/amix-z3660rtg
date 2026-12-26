@@ -38,6 +38,14 @@ ZZ9000, `monswctl status` reads native when X exits and RTG again at the next co
 | `kvfb` | 0 | MiB of a framebuffer above 1 GB mapped for the kernel. 0 = the line's default: on k46 the largest whole MiB, at most 8, that leaves the kernel 1 MiB of its arena free (below); on k30 2. A request from 1 up is mapped as asked and halves only when the kernel cannot map it |
 | `maxarea` | 8192 | pixels per blitter band (0 = the default) |
 
+`zz9k_bsync` is a kernel variable, not a parameter (`modadmin -p`/`-w zz9k_bsync`). At 2, the
+default, the Z3660 rows write each changed blitter parameter register twice (X1, Y1, X2, Y2,
+X3, Y3, ROW_PITCH, COLORMODE, RGB, SRC, DST; the FILLRECT, COPYRECT and PAN writes stay
+single). On a real 68060 the firmware can now and then take a register's previous value, and
+a band is then drawn in the wrong place; the second write closes that window. Any other value
+writes once, as 1.1.2-6 did. The ZZ9000 rows always write once. The load line
+`zz9000: blitter parameters written twice (bsync 2)` names the setting.
+
 On the 68030 line a ZZ9000 Zorro III card's console needs `kvfb=3` for its 1920x800 mode;
 with the default it takes 1280x720 and says so on the console.
 

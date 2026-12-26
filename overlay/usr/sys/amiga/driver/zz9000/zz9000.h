@@ -490,6 +490,7 @@ struct zz9k_conputs {
 #define ZZ9K_BT_CONFIT         0x0010  /* the console takes a smaller mode that the kernel's part holds */
 #define ZZ9K_BT_UNIQUE         0x0020  /* one per machine: once attached, its other rows are skipped */
 #define ZZ9K_BT_BLITASK        0x0040  /* the card's blitter only when the module's blit=2 asks */
+#define ZZ9K_BT_REGTWICE       0x0080  /* blitter parameter writes go twice (zz9k_bsync) */
 
 struct zz9k_modetab {
     unsigned short width;
